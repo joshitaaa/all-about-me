@@ -1,18 +1,123 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:slnt,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:slnt,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-serif: "Playfair Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #a855f7;
-  --color-accent-blue: #3b82f6;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #8B5CF6;
+  --color-accent-blue: #3B82F6;
   --color-accent-gold: #d4af37;
-  --color-background-light: #f8f6f6;
+  --color-background-light: #F0F4F8;
   --color-background-dark: #11111b;
+  --color-vibrant-blue: #3B82F6;
+  --color-vibrant-purple: #8B5CF6;
+  --color-vibrant-pink: #EC4899;
+  --color-soft-white: #F8FAFC;
+  --color-charcoal: #1E293B;
 }
 
 @layer utilities {
+  /* Ambient Light Leaks - Bright & Vibrant */
+  .light-leak {
+    position: fixed;
+    width: 800px;
+    height: 800px;
+    border-radius: 50%;
+    filter: blur(140px);
+    z-index: 0;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .leak-purple {
+    top: -10%;
+    right: -10%;
+    background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  }
+
+  .leak-blue {
+    bottom: -10%;
+    left: -10%;
+    background: linear-gradient(135deg, #3B82F6, #2DD4BF);
+  }
+
+  /* Glassmorphism Classes - Light Mode */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  }
+
+  /* 'Muted Sunk' Cards - Recessed/Inner Shadow Look */
+  .sunk-card {
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 
+      inset 4px 4px 8px rgba(0, 0, 0, 0.02),
+      inset -4px -4px 8px rgba(255, 255, 255, 0.9),
+      4px 4px 15px rgba(0, 0, 0, 0.03);
+    border-radius: 32px;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .sunk-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 
+      inset 2px 2px 4px rgba(0, 0, 0, 0.01),
+      inset -2px -2px 4px rgba(255, 255, 255, 0.8),
+      0 15px 30px rgba(31, 38, 135, 0.1);
+  }
+
+  /* Liquid Button Style - Vibrant Gradients */
+  .liquid-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+    color: white;
+    border: none;
+    box-shadow: 0 10px 20px -5px rgba(139, 92, 246, 0.4);
+    transition: all 0.3s ease;
+  }
+
+  .liquid-btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.8), 0 0 40px rgba(59, 130, 246, 0.6);
+    filter: brightness(1.1);
+  }
+
+  /* Skill Node Ripple Effect - Neon Glow */
+  .skill-node {
+    position: relative;
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+  }
+
+  .skill-node:hover {
+    border-color: rgba(255, 255, 255, 1);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(31, 38, 135, 0.1);
+  }
+
+  .glow-blue { background: linear-gradient(to top, #3B82F6, #60A5FA); }
+  .glow-purple { background: linear-gradient(to top, #8B5CF6, #A78BFA); }
+  .glow-pink { background: linear-gradient(to top, #EC4899, #F472B6); }
+
+  .section-gradient-text {
+    background: linear-gradient(135deg, #3B82F6, #8B5CF6, #EC4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
   .crt::before {
     content: " ";
     display: block;
@@ -81,12 +186,47 @@
     font-variation-settings: 'wght' 800;
   }
 
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  @property --angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
   }
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+
+  @keyframes spin {
+    to {
+      --angle: 360deg;
+    }
+  }
+
+  .neon-border-wrapper {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 0;
+    pointer-events: none;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+  }
+
+  .group:hover .neon-border-wrapper {
+    border-color: #8B5CF6;
+    box-shadow: 0 0 15px #8B5CF6, inset 0 0 15px #8B5CF6;
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  }
+
+  .glass-modal {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 24px 64px 0 rgba(31, 38, 135, 0.15);
   }
 }
 
@@ -112,4 +252,20 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46; 
+}
+
+/* Custom scrollbar for Human Mode */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.4);
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.6);
 }

@@ -1,0 +1,5 @@
+{
+  "name": "System Architect Terminal",
+  "description": "A split-screen portfolio UI featuring a mechanical control panel and a reactive CRT terminal with hardware logic patch-bay and live Mermaid.js architecture diagrams.",
+  "requestFramePermissions": []
+}

@@ -1,387 +1,199 @@
-import React, { useState, useRef } from 'react';
-import { Project, SKILLS } from '../data';
-import { motion, AnimatePresence, useScroll, useTransform } from 'motion/react';
-import { Download, Cpu, ChevronDown, ExternalLink, Github, Linkedin, Mail, ArrowRight, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { motion, useScroll } from 'motion/react';
+import { ArrowRight, Download } from 'lucide-react';
+import { PROFILE, Project } from '../data';
+import { Theme } from '../types';
+import { useActiveSection, useTypewriter } from '../hooks';
+import { AvatarStage } from './Avatar';
+import { BrandLogo } from './BrandLogo';
+import { ContactSection } from './ContactSection';
+import { Experience } from './Experience';
+import { ProjectsSection } from './ProjectsSection';
+import { HoloSkills } from './HoloSkills';
+import { ThemeToggle } from './ThemeToggle';
 
 interface HumanModeProps {
   projects: Project[];
-  onModeToggle: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
+  switching: boolean;
 }
 
-const FAQ_ITEMS = [
-  {
-    question: "What is your design philosophy?",
-    answer: "I believe in 'Systemic Resilience & Visual Grace'. Every line of code should be as robust as it is beautiful. I focus on building scalable architectures that don't just work, but inspire."
-  },
-  {
-    question: "Which technologies do you prefer?",
-    answer: "I'm a polyglot engineer. I love the safety of Rust, the flexibility of TypeScript, and the raw power of Go. I choose the tool that best fits the architectural challenge at hand."
-  },
-  {
-    question: "Are you available for freelance?",
-    answer: "I am currently open to high-impact architectural challenges and innovative product collaborations. Let's build something that stands the test of time."
-  }
+const NAV = [
+  { id: 'home', label: 'Home' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'journey', label: 'Journey' },
+  { id: 'contact', label: 'Contact' },
 ];
+const NAV_IDS = NAV.map((n) => n.id);
 
-interface ExpandablePillProps {
-  question: string;
-  answer: string;
-}
+const HERO_LINES = ["Hi, I'm Joshita!", 'Software Engineer & AI Enthusiast.'];
+const GREETING_PREFIX = "Hi, I'm ".length;
 
-const ExpandablePill: React.FC<ExpandablePillProps> = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
+const CustomCursor = () => {
+  const [pos, setPos] = useState({ x: -100, y: -100 });
+  const [hovering, setHovering] = useState(false);
 
-  return (
-    <div className="mb-4">
-      <button 
-        onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-8 py-4 rounded-full border transition-all duration-300 ${
-          isOpen ? 'bg-vibrant-purple text-white border-vibrant-purple shadow-lg' : 'glass-panel text-slate-800 border-white/60 hover:border-vibrant-purple/50'
-        }`}
-      >
-        <span className="font-medium text-lg">{question}</span>
-        <motion.div
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          <ChevronDown size={20} />
-        </motion.div>
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="px-10 py-6 text-slate-600 leading-relaxed glass-panel mt-2 rounded-3xl border-white/40">
-              {answer}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      setPos({ x: e.clientX, y: e.clientY });
+      setHovering(!!(e.target as HTMLElement).closest('a, button, .cursor-pointer'));
+    };
+    window.addEventListener('mousemove', onMove);
+    return () => window.removeEventListener('mousemove', onMove);
+  }, []);
 
-interface ProjectCardProps {
-  project: Project;
-  index: number;
-  onExpand: () => void;
-}
-
-const ProjectCard: React.FC<ProjectCardProps> = ({ project, index, onExpand }) => {
   return (
     <motion.div
-      layoutId={`project-${project.id}`}
-      onClick={onExpand}
-      className="p-4 flex flex-col group relative cursor-pointer w-full rounded-[32px] bg-[#F0F4F8] shadow-[10px_10px_20px_#d1d9e6,-10px_-10px_20px_#ffffff]"
-    >
-      <div className="w-full h-56 rounded-[24px] mb-4 overflow-hidden relative flex-shrink-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-vibrant-blue/20 to-vibrant-purple/20 group-hover:scale-110 transition-transform duration-500"></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-        
-        <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
-          <div>
-            <h3 className="text-white font-bold text-lg mb-0.5">{project.name}</h3>
-            <p className="text-white/80 text-xs font-medium">{project.tag}</p>
-          </div>
-          <div className="bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30">
-            <span className="text-white text-xs font-bold">{project.impactValue}%</span>
-          </div>
-        </div>
-      </div>
-      
-      <div className="flex-grow rounded-[24px] p-5 bg-[#F0F4F8] shadow-[inset_5px_5px_10px_#d1d9e6,inset_-5px_-5px_10px_#ffffff] flex justify-between items-center">
-        <div className="flex-1 pr-4">
-          <h4 className="text-slate-700 font-bold text-sm mb-0.5 line-clamp-1">{project.humanDesc.split('.')[0]}</h4>
-          <p className="text-slate-500 text-[11px] mb-3 line-clamp-1">{project.humanDesc.split('.')[1]?.trim() || 'Architectural solution'}</p>
-          
-          <div className="flex gap-4">
-            <div className="flex flex-col">
-              <span className="text-slate-800 font-bold text-xs">{project.tech[0]?.replace('src-', '') || 'Core'}</span>
-              <span className="text-slate-400 text-[10px]">Tech</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-slate-800 font-bold text-xs">{project.skills[0]?.replace('dst-', '') || 'Dev'}</span>
-              <span className="text-slate-400 text-[10px]">Skill</span>
-            </div>
-          </div>
-        </div>
-        
-        <button className="w-14 h-14 rounded-full bg-[#F0F4F8] shadow-[5px_5px_10px_#d1d9e6,-5px_-5px_10px_#ffffff] flex items-center justify-center flex-shrink-0 group-hover:shadow-[inset_5px_5px_10px_#d1d9e6,inset_-5px_-5px_10px_#ffffff] transition-all">
-          <ArrowRight className="text-slate-600 w-6 h-6 -rotate-45" />
-        </button>
-      </div>
-    </motion.div>
+      className="pointer-events-none fixed left-0 top-0 z-[9999] hidden h-8 w-8 rounded-full border-2 border-vibrant-purple mix-blend-difference md:block"
+      animate={{
+        x: pos.x - 16,
+        y: pos.y - 16,
+        scale: hovering ? 1.5 : 1,
+        backgroundColor: hovering ? 'rgba(139, 92, 246, 0.2)' : 'rgba(0,0,0,0)',
+      }}
+      transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 0.5 }}
+    />
   );
 };
 
-export const HumanMode: React.FC<HumanModeProps> = ({ projects, onModeToggle }) => {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const expandedProject = projects.find(p => p.id === expandedId);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"]
-  });
+const Caret: React.FC = () => (
+  <motion.span
+    aria-hidden="true"
+    animate={{ opacity: [1, 0] }}
+    transition={{ repeat: Infinity, duration: 0.7, ease: 'linear' }}
+    className="ml-1 inline-block h-[0.9em] w-[3px] translate-y-[0.1em] rounded-sm bg-vibrant-purple align-baseline"
+  />
+);
+
+const Hero: React.FC = () => {
+  const { typed, activeLine, done } = useTypewriter(HERO_LINES, { speed: 45, startDelay: 200, linePause: 200 });
+  const [greet, role] = typed;
 
   return (
-    <div ref={containerRef} className="relative min-h-screen w-full font-sans selection:bg-vibrant-purple/30 scroll-smooth" style={{
-      background: 'radial-gradient(circle at 0% 100%, rgba(59, 130, 246, 0.15) 0%, transparent 50%), radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.15) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 50%)',
-      backgroundColor: '#F8FAFC'
-    }}>
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 px-6 py-4 flex justify-between items-center bg-white/30 backdrop-blur-xl border-b border-white/40">
-        <div className="text-xl font-bold tracking-tighter flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg glass-panel flex items-center justify-center border-vibrant-purple/30 border">
-            <span className="text-vibrant-purple text-xs font-bold">S</span>
-          </div>
-          <span className="font-serif text-slate-800">Architect.</span>
-        </div>
-        <div className="hidden md:flex gap-8 text-sm font-semibold text-slate-500">
-          <a className="hover:text-vibrant-purple transition-colors" href="#about">About</a>
-          <a className="hover:text-vibrant-purple transition-colors" href="#projects">Projects</a>
-          <a className="hover:text-vibrant-purple transition-colors" href="#skills">Skills</a>
-          <a className="hover:text-vibrant-purple transition-colors" href="#contact">Contact</a>
-        </div>
-        
-        <div className="flex items-center gap-6">
-          <div className="flex bg-white/40 rounded-lg p-1 border border-white/60 backdrop-blur-md">
-            <button className="px-4 py-1.5 rounded bg-white text-slate-800 text-xs font-bold uppercase tracking-tighter shadow-sm">Human</button>
-            <button onClick={onModeToggle} className="px-4 py-1.5 rounded text-slate-500 text-xs font-bold uppercase tracking-tighter hover:text-slate-800 transition-colors">Hacker</button>
-          </div>
+    <section id="home" className="relative flex min-h-screen items-center overflow-x-clip pb-12 pt-28">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.15fr_1fr]">
+        {/* Left: typewriter */}
+        <div className="relative z-10">
+          <h1 className="min-h-[2.4em] text-5xl font-serif leading-[1.1] text-slate-900 md:text-7xl">
+            <span className="sr-only">{HERO_LINES.join(' ')}</span>
+            <span aria-hidden="true">
+              <span className="block">
+                {greet.slice(0, GREETING_PREFIX)}
+                <span className="section-gradient-text">{greet.slice(GREETING_PREFIX)}</span>
+                {!done && activeLine === 0 && <Caret />}
+              </span>
+              <span className="mt-4 block min-h-[1.2em] text-3xl text-slate-700 md:text-5xl">
+                {role}
+                {!done && activeLine === 1 && <Caret />}
+              </span>
+            </span>
+          </h1>
 
-          <button className="liquid-btn hidden md:block px-6 py-2 rounded-full text-sm font-bold shadow-lg">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.3 }}
+            className="mt-8"
+          >
+            <p className="mb-10 max-w-xl text-lg font-medium leading-relaxed text-slate-600 md:text-xl">
+              I am a dual-degree student at SMU specializing in AI, Cyber Physical Systems, and Fintech. I build scalable backends, deploy cloud architectures, and train generative AI models.
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <a className="liquid-btn flex items-center gap-2 rounded-2xl px-8 py-4 text-lg font-bold transition hover:scale-105" href="#projects">
+                Explore Works <ArrowRight size={20} />
+              </a>
+              <a
+                className="glass-panel flex items-center gap-2 rounded-2xl border-white/60 px-6 py-4 text-lg font-bold text-slate-700 transition hover:text-vibrant-purple"
+                href={PROFILE.resume}
+                download="Joshita_Krishna_Resume.pdf"
+              >
+                <Download size={20} /> Resume
+              </a>
+              <div className="glass-panel flex items-center gap-3 rounded-2xl border-white/60 px-5 py-4">
+                <span className="h-3 w-3 animate-pulse rounded-full bg-vibrant-pink shadow-[0_0_10px_rgba(236,72,153,0.6)]" />
+                <span className="text-sm font-bold text-slate-700">Available Jan 2027 onwards</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Right: the avatar walks in while the headline types */}
+        <div className="relative flex items-end justify-center">
+          <div className="absolute bottom-6 h-72 w-72 rounded-full bg-gradient-to-br from-vibrant-purple/30 to-vibrant-pink/30 blur-3xl sm:h-96 sm:w-96" aria-hidden="true" />
+          <AvatarStage />
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const HumanMode: React.FC<HumanModeProps> = ({ projects, theme, onToggleTheme, switching }) => {
+  const { scrollYProgress } = useScroll();
+  const active = useActiveSection(NAV_IDS);
+
+  return (
+    <div className="relative min-h-screen w-full overflow-x-clip font-sans selection:bg-vibrant-purple/30 mesh-gradient">
+      <CustomCursor />
+      <div className="light-leak leak-purple" aria-hidden="true" />
+      <div className="light-leak leak-blue" aria-hidden="true" />
+      <motion.div
+        style={{ scaleX: scrollYProgress }}
+        className="fixed left-0 right-0 top-0 z-[60] h-1 origin-left bg-gradient-to-r from-vibrant-blue via-vibrant-purple to-vibrant-pink"
+      />
+
+      <nav className="fixed top-0 z-50 flex w-full items-center justify-between border-b border-white/40 bg-white/30 px-6 py-4 backdrop-blur-xl">
+        <a href="#home" aria-label="Joshita, home" className="transition-transform hover:scale-105">
+          <BrandLogo size={38} />
+        </a>
+
+        <div className="hidden gap-8 text-sm font-semibold md:flex">
+          {NAV.map((n) => (
+            <a
+              key={n.id}
+              href={`#${n.id}`}
+              className={`transition-colors hover:text-vibrant-purple ${active === n.id ? 'text-vibrant-purple' : 'text-slate-500'}`}
+            >
+              {n.label}
+            </a>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-4">
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} disabled={switching} />
+          <a
+            href={PROFILE.resume}
+            download="Joshita_Krishna_Resume.pdf"
+            className="liquid-btn hidden rounded-full px-6 py-2 text-sm font-bold shadow-lg md:block"
+          >
             Resume
-          </button>
+          </a>
         </div>
       </nav>
 
-      <main className="pt-24 px-6 md:px-12 lg:px-24 relative z-10">
-        {/* Hero Section */}
-        <section className="min-h-[85vh] flex items-center justify-center py-20" id="about">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="glass-panel max-w-6xl w-full p-12 md:p-24 rounded-[48px] relative overflow-hidden"
-          >
-            <div className="relative z-10 text-center">
-              <span className="text-vibrant-purple font-bold tracking-widest text-xs uppercase mb-6 block">System Architect</span>
-              <h1 className="text-5xl md:text-8xl font-serif leading-tight mb-8 text-slate-900">
-                Bridging Raw Logic <br/>
-                <span className="italic text-vibrant-blue/60">&amp;</span> <span className="section-gradient-text">Architectural Elegance.</span>
-              </h1>
-              <p className="max-w-2xl mx-auto text-slate-600 text-lg md:text-xl font-medium leading-relaxed mb-12">
-                I design high-performance distributed systems where complexity is hidden behind seamless, refined interfaces. Engineering for scale, performance, and beauty.
-              </p>
-              <div className="flex flex-wrap justify-center gap-6">
-                <a className="liquid-btn px-10 py-4 rounded-2xl text-lg font-bold hover:scale-105 transform transition" href="#projects">
-                  Explore Works
-                </a>
-                <div className="flex items-center gap-4 px-6 py-4 glass-panel rounded-2xl border-white/60">
-                  <span className="w-3 h-3 bg-vibrant-pink rounded-full animate-pulse shadow-[0_0_10px_rgba(236,72,153,0.6)]"></span>
-                  <span className="text-sm font-bold text-slate-700">Available for Design Systems</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </section>
+      <main className="relative z-10 px-6 md:px-12 lg:px-24">
+        <Hero />
+        <ProjectsSection projects={projects} />
 
-        {/* Projects Gallery */}
-        <section className="py-24 max-w-7xl mx-auto" id="projects">
-          <div className="mb-16">
-            <h2 className="text-4xl font-serif mb-4 text-slate-900">Core Infrastructures</h2>
-            <div className="w-24 h-1.5 bg-gradient-to-r from-vibrant-blue via-vibrant-purple to-vibrant-pink rounded-full"></div>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {projects.map((project, index) => (
-              <ProjectCard 
-                key={project.id} 
-                project={project} 
-                index={index} 
-                onExpand={() => setExpandedId(project.id)}
-              />
-            ))}
-          </div>
-        </section>
+        <HoloSkills />
 
-        {/* App Store Style Expansion Overlay */}
-        <AnimatePresence>
-          {expandedId && expandedProject && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10 bg-slate-900/20 backdrop-blur-md overflow-y-auto"
-            >
-              <motion.div
-                layoutId={`project-${expandedId}`}
-                initial={{ scale: 0.95, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.95, y: 20 }}
-                className="glass-panel w-full max-w-5xl rounded-[3rem] overflow-hidden relative z-10 border-white/60 shadow-2xl"
-              >
-                <button 
-                  onClick={() => setExpandedId(null)}
-                  className="absolute top-8 right-8 w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:bg-white/80 transition-all z-50 border-white/60"
-                >
-                  <X size={24} className="text-slate-800" />
-                </button>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2">
-                  <div className="p-12 md:p-20 relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none"></div>
-                    <div className="relative z-10">
-                      <div className="mb-8">
-                        <span className="text-xs font-mono font-bold text-vibrant-purple bg-vibrant-purple/10 px-4 py-2 rounded-full uppercase tracking-widest border border-vibrant-purple/20">
-                          {expandedProject.tag}
-                        </span>
-                      </div>
-                      <h2 className="text-5xl md:text-7xl font-serif font-bold mb-8 text-slate-900 leading-tight">
-                        {expandedProject.name}
-                      </h2>
-                      <p className="text-xl text-slate-600 leading-relaxed mb-12 font-medium">
-                        {expandedProject.humanDesc}
-                      </p>
-                      
-                      <div className="space-y-8">
-                        <div className="glass-panel p-6 rounded-3xl border-white/60">
-                          <h4 className="text-xs uppercase tracking-[0.3em] text-slate-400 font-bold mb-4">Core Impact</h4>
-                          <div className="flex items-center gap-6">
-                            <div className="text-5xl font-serif section-gradient-text">{expandedProject.impactValue}%</div>
-                            <div className="text-sm font-bold text-slate-600 uppercase tracking-widest leading-tight">
-                              {expandedProject.impactLabel}
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <h4 className="text-xs uppercase tracking-[0.3em] text-slate-400 font-bold mb-4">Tech Stack</h4>
-                          <div className="flex flex-wrap gap-3">
-                            {expandedProject.tech.map(t => (
-                              <span key={t} className="px-4 py-2 rounded-xl glass-panel border border-white/60 text-xs font-bold uppercase tracking-widest text-slate-700 shadow-sm">
-                                {t.replace('src-', '')}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-white/30 p-12 md:p-20 flex flex-col justify-center border-l border-white/40 backdrop-blur-md">
-                    <h4 className="text-xs uppercase tracking-[0.3em] text-slate-500 font-bold mb-8">Architectural Logic</h4>
-                    <div className="sunk-card p-8 rounded-3xl font-mono text-sm text-slate-700 leading-relaxed">
-                      {expandedProject.hackerDesc}
-                    </div>
-                    <div className="mt-12">
-                      <button className="liquid-btn w-full py-5 rounded-2xl font-bold text-lg flex items-center justify-center gap-3">
-                        <Github size={20} /> View Source Code
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Skills Section - Polaroid Gallery on a String */}
-        <section id="skills" className="py-24 max-w-7xl mx-auto">
-          <div className="mb-16">
-            <h2 className="text-4xl font-serif mb-4 text-slate-900">The <span className="italic text-vibrant-purple">Toolkit</span></h2>
-            <div className="w-16 h-1.5 bg-gradient-to-r from-vibrant-blue via-vibrant-purple to-vibrant-pink rounded-full mb-6"></div>
-            <p className="text-slate-500 text-lg">A collection of instruments used to draft the future.</p>
-          </div>
-          
-          <div className="relative pt-20 pb-24 w-full glass-panel rounded-[40px] border-white/60">
-            <div className="overflow-x-auto pb-12 px-6 lg:px-12 snap-x snap-mandatory relative z-20 w-full custom-scrollbar">
-              <div className="flex gap-12 pr-12 w-max items-start pt-4">
-                {SKILLS.map((skill, i) => (
-                  <motion.div
-                    key={skill.name}
-                    initial={{ opacity: 0, y: 50, rotate: (i % 2 === 0 ? -5 : 5) }}
-                    whileInView={{ opacity: 1, y: 0, rotate: (i % 2 === 0 ? -2 : 2) }}
-                    viewport={{ once: false, margin: "-50px" }}
-                    whileHover={{ y: -10, rotate: 0, scale: 1.05, zIndex: 50 }}
-                    className="sunk-card flex-shrink-0 w-64 snap-center relative p-4 bg-white/40"
-                  >
-                    {/* Clothespin / Clip - Perfectly aligned with the top string */}
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-4 h-12 bg-white/80 backdrop-blur-md rounded-sm shadow-md z-30 flex flex-col items-center justify-between py-1 border border-white/60">
-                      <div className="w-3 h-0.5 bg-slate-400 rounded-full"></div>
-                      <div className="w-3 h-0.5 bg-slate-400 rounded-full"></div>
-                    </div>
-                    
-                    <div className="aspect-square overflow-hidden mb-6 glass-panel rounded-2xl relative group/img border-white/50">
-                      <img 
-                        src={skill.image} 
-                        alt={skill.name} 
-                        className="w-full h-full object-cover grayscale group-hover/img:grayscale-0 transition-all duration-700 scale-110 group-hover/img:scale-100 mix-blend-multiply opacity-80"
-                        referrerPolicy="no-referrer"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-tr from-vibrant-blue/20 to-vibrant-pink/20 opacity-0 group-hover/img:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                    </div>
-                    <div className="text-center pb-2">
-                      <p className="font-serif text-xl font-bold text-slate-800 tracking-tight">{skill.name}</p>
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-vibrant-purple font-black mt-2">{skill.category}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Contact Section */}
-        <section id="contact" className="py-24 max-w-7xl mx-auto">
-          <div className="max-w-2xl mx-auto glass-panel p-10 md:p-16 rounded-[48px] border-white/60 shadow-xl relative overflow-hidden">
-            <h2 className="text-4xl font-serif mb-8 text-center text-slate-900 relative z-10">Contact Me</h2>
-            <form className="space-y-6 relative z-10" onSubmit={(e) => e.preventDefault()}>
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest text-slate-500 font-bold ml-1">Name</label>
-                <input className="w-full bg-white/50 border border-white/80 rounded-2xl px-6 py-4 focus:ring-2 focus:ring-vibrant-purple focus:border-transparent text-slate-800 placeholder-slate-400 outline-none transition-all shadow-sm" placeholder="Your Name" type="text"/>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest text-slate-500 font-bold ml-1">Email</label>
-                <input className="w-full bg-white/50 border border-white/80 rounded-2xl px-6 py-4 focus:ring-2 focus:ring-vibrant-purple focus:border-transparent text-slate-800 placeholder-slate-400 outline-none transition-all shadow-sm" placeholder="Email Address" type="email"/>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest text-slate-500 font-bold ml-1">Message</label>
-                <textarea className="w-full bg-white/50 border border-white/80 rounded-2xl px-6 py-4 focus:ring-2 focus:ring-vibrant-purple focus:border-transparent text-slate-800 placeholder-slate-400 outline-none transition-all shadow-sm" placeholder="How can I help you?" rows={4}></textarea>
-              </div>
-              <button className="liquid-btn w-full py-5 rounded-2xl text-lg font-bold tracking-wide shadow-xl mt-4" type="submit">
-                Send Message
-              </button>
-            </form>
-          </div>
-        </section>
+        <Experience />
+        <ContactSection />
       </main>
 
-      {/* Minimalist Footer */}
-      <footer className="mt-12 pb-16 px-6 md:px-12 lg:px-24 relative z-10">
-        <div className="glass-panel rounded-[32px] p-8 md:p-12 flex flex-col md:flex-row justify-between items-center gap-8 border-white/40">
-          <div className="flex flex-col gap-2 text-center md:text-left">
-            <span className="text-xl font-serif font-bold text-slate-800 tracking-tight flex items-center gap-2">
-              <div className="w-6 h-6 rounded glass-panel flex items-center justify-center border-vibrant-purple/30 border">
-                <span className="text-vibrant-purple text-[10px] font-bold">S</span>
-              </div>
-              Architect.
-            </span>
-            <p className="text-sm font-medium text-slate-500 italic">© 2024 System Architect. Built with Colorful Liquid Glass Engine.</p>
+      <footer className="relative z-10 mt-12 px-6 pb-16 md:px-12 lg:px-24">
+        <div className="glass-panel flex flex-col items-center justify-between gap-8 rounded-[32px] border-white/40 p-8 md:flex-row md:p-12">
+          <div className="text-center md:text-left">
+            <BrandLogo size={30} />
+            <p className="mt-2 text-sm font-medium italic text-slate-500">© 2026 Joshita Krishna. Psst: try the dark mode button.</p>
           </div>
-          <div className="flex gap-8 text-sm font-bold tracking-widest uppercase">
-            <a className="text-slate-500 hover:text-vibrant-purple transition-all hover:scale-105" href="#">GitHub</a>
-            <a className="text-slate-500 hover:text-vibrant-purple transition-all hover:scale-105" href="#">LinkedIn</a>
-            <a className="text-slate-500 hover:text-vibrant-purple transition-all hover:scale-105" href="#">Dribbble</a>
+          <div className="flex gap-8 text-sm font-bold uppercase tracking-widest">
+            <a className="text-slate-500 transition-all hover:scale-105 hover:text-vibrant-purple" href={PROFILE.github} target="_blank" rel="noreferrer">GitHub</a>
+            <a className="text-slate-500 transition-all hover:scale-105 hover:text-vibrant-purple" href={PROFILE.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
           </div>
         </div>
       </footer>
     </div>
   );
 };
-

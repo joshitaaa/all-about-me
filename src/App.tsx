@@ -1,146 +1,81 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, TerminalLine } from './components/Terminal';
-import { HardwareConsole } from './components/HardwareConsole';
-import { DriveBay } from './components/DriveBay';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HumanMode } from './components/HumanMode';
 import { HackerMode } from './components/HackerMode';
+import { GLITCH_MS, GLITCH_SWAP_MS, GlitchTransition } from './components/GlitchTransition';
 import { PROJECTS } from './data';
+import { Theme } from './types';
 
-const INITIAL_LINES: TerminalLine[] = [
-  { id: 'init-1', text: 'SYSTEM BOOT SEQUENCE INITIATED...', type: 'system' },
-  { id: 'init-2', text: 'LOADING KERNEL MODULES [OK]', type: 'system', delay: 0.5 },
-  { id: 'init-3', text: 'MOUNTING VIRTUAL FILE SYSTEM [OK]', type: 'system', delay: 1.0 },
-  { id: 'init-4', text: 'ESTABLISHING SECURE CONNECTION [OK]', type: 'system', delay: 1.5 },
-  { id: 'init-5', text: 'WELCOME TO SYS.ARCH.TERM v2.4.1', type: 'output', delay: 2.0 },
-  { id: 'init-6', text: 'AWAITING INPUT...', type: 'system', delay: 2.5 },
-];
+const STORAGE_KEY = 'joshita-theme';
+
+// The classified drive is a cave-only toy; the day side lists real projects only.
+const DAY_PROJECTS = PROJECTS.filter((p) => !p.alwaysVisible);
+
+function readStoredTheme(): Theme {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
 
 export default function App() {
-  const [mode, setMode] = useState<'hacker' | 'human'>('hacker');
-  const [lines, setLines] = useState<TerminalLine[]>(INITIAL_LINES);
-  const [activeDiagram, setActiveDiagram] = useState<string | null>(null);
-  const [activeProject, setActiveProject] = useState<string | null>(null);
-  const [hoveredProject, setHoveredProject] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState<{ sourceId: string; destId: string } | null>(null);
-  const [isIdle, setIsIdle] = useState(true);
-  const idleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const resetIdleTimer = () => {
-    setIsIdle(false);
-    if (idleTimeoutRef.current) {
-      clearTimeout(idleTimeoutRef.current);
-    }
-    idleTimeoutRef.current = setTimeout(() => {
-      setIsIdle(true);
-    }, 5000);
-  };
+  const [theme, setTheme] = useState<Theme>(readStoredTheme);
+  const [glitchTo, setGlitchTo] = useState<Theme | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    resetIdleTimer();
-    return () => {
-      if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
-    };
-  }, []);
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* storage can be blocked; the theme just won't persist */
+    }
+  }, [theme]);
 
-  const addLines = (newLines: Omit<TerminalLine, 'id'>[]) => {
-    resetIdleTimer();
-    const linesWithIds = newLines.map((line, index) => ({
-      ...line,
-      id: `line-${Date.now()}-${index}`,
-    }));
-    setLines((prev) => [...prev, ...linesWithIds]);
-  };
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const handlePatchConnect = (sourceId: string, destId: string) => {
-    setActiveDiagram(null);
-    setActiveProject(null);
-    setActiveFilter({ sourceId, destId });
+  const toggleTheme = useCallback(() => {
+    if (glitchTo) return;
+    const next: Theme = theme === 'light' ? 'dark' : 'light';
 
-    const sourceMap: Record<string, string> = {
-      'src-rust': 'Rust',
-      'src-python': 'Python',
-      'src-ts': 'TypeScript',
-      'src-go': 'Go',
-    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTheme(next);
+      return;
+    }
 
-    const destMap: Record<string, string> = {
-      'dst-test': 'Test Coverage',
-      'dst-api': 'API Design',
-      'dst-data': 'Data Pipelines',
-      'dst-sys': 'Systems Prog',
-    };
-
-    const lang = sourceMap[sourceId] || 'Unknown';
-    const skill = destMap[destId] || 'Unknown';
-
-    // Filter projects based on connection
-    const filtered = PROJECTS.filter(p => p.tech.includes(sourceId) && p.skills.includes(destId));
-
-    addLines([
-      { text: `PATCH_CONNECT --source=${lang} --dest=${skill}`, type: 'input' },
-      { text: `[CONFIG] Environment optimized for ${lang} + ${skill}. ${filtered.length} Projects identified.`, type: 'output', delay: 0.5 },
-    ]);
-  };
-
-  const handlePatchReset = () => {
-    setActiveFilter(null);
-    addLines([
-      { text: `PATCH_RESET --all`, type: 'input' },
-      { text: `[CONFIG] Environment reset. All projects available.`, type: 'output', delay: 0.5 },
-    ]);
-  };
-
-  const handleMountDrive = (projectId: string) => {
-    if (activeProject === projectId) return;
-    
-    setActiveProject(projectId);
-    setActiveDiagram(null);
-
-    const proj = PROJECTS.find(p => p.id === projectId);
-    if (!proj) return;
-
-    addLines([
-      { text: `Mounting_Drive::${proj.tag}...`, type: 'input' },
-      { text: `[OK] Reading partition table...`, type: 'system', delay: 0.5 },
-      { text: `[OK] Executing ${proj.name} logic core...`, type: 'output', delay: 1.0 },
-    ]);
-
-    setTimeout(() => {
-      setActiveDiagram(proj.diagram);
-    }, 1500);
-  };
-
-  const handleModeToggle = () => {
-    setMode(prev => prev === 'hacker' ? 'human' : 'hacker');
-  };
-
-  const filteredProjects = activeFilter 
-    ? PROJECTS.filter(p => p.tech.includes(activeFilter.sourceId) && p.skills.includes(activeFilter.destId))
-    : PROJECTS;
-
-  const hoveredProjectData = hoveredProject ? PROJECTS.find(p => p.id === hoveredProject) || null : null;
-
-  if (mode === 'human') {
-    return (
-      <div className="relative">
-        <HumanMode projects={PROJECTS} onModeToggle={handleModeToggle} />
-      </div>
+    setGlitchTo(next);
+    timers.current.push(
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        setTheme(next);
+      }, GLITCH_SWAP_MS),
+      setTimeout(() => setGlitchTo(null), GLITCH_MS),
     );
-  }
+  }, [theme, glitchTo]);
+
+  // Easter egg: the Konami code drops you into the cave from anywhere.
+  useEffect(() => {
+    const code = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    let i = 0;
+    const onKey = (e: KeyboardEvent) => {
+      i = e.key === code[i] ? i + 1 : e.key === code[0] ? 1 : 0;
+      if (i === code.length) {
+        i = 0;
+        toggleTheme();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleTheme]);
 
   return (
-    <HackerMode 
-      projects={PROJECTS} 
-      activeProject={activeProject}
-      hoveredProject={hoveredProjectData}
-      lines={lines}
-      activeDiagram={activeDiagram}
-      isIdle={isIdle}
-      onModeToggle={handleModeToggle} 
-      onPatchConnect={handlePatchConnect}
-      onPatchReset={handlePatchReset}
-      onMountDrive={handleMountDrive}
-      onHoverProject={setHoveredProject}
-    />
+    <>
+      {theme === 'light' ? (
+        <HumanMode projects={DAY_PROJECTS} theme={theme} onToggleTheme={toggleTheme} switching={!!glitchTo} />
+      ) : (
+        <HackerMode projects={PROJECTS} theme={theme} onToggleTheme={toggleTheme} switching={!!glitchTo} />
+      )}
+      {glitchTo && <GlitchTransition to={glitchTo} />}
+    </>
   );
 }

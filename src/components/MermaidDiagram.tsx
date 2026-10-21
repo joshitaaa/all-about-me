@@ -59,7 +59,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({ chart }) => {
       <div
         ref={containerRef}
         dangerouslySetInnerHTML={{ __html: svgContent }}
-        className="mermaid-container [&>svg]:max-w-full [&>svg]:h-auto"
+        className="mermaid-container [&>svg]:max-w-full [&>svg]:max-h-[36vh] [&>svg]:h-auto"
       />
     </motion.div>
   );

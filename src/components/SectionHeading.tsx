@@ -6,9 +6,8 @@ interface SectionHeadingProps {
 }
 
 export const SectionHeading: React.FC<SectionHeadingProps> = ({ title, sub }) => (
-  <div className="mb-14">
-    <h2 className="mb-4 text-4xl font-serif text-slate-900 md:text-5xl">{title}</h2>
-    <div className="h-1.5 w-24 rounded-full bg-gradient-to-r from-vibrant-blue via-vibrant-purple to-vibrant-pink" />
-    {sub && <p className="mt-6 max-w-2xl text-lg text-slate-500">{sub}</p>}
+  <div className="mb-10">
+    <h2 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight md:text-5xl">{title}</h2>
+    {sub && <p className="mt-3 max-w-2xl font-accent font-semibold text-xl italic text-pop">{sub}</p>}
   </div>
 );

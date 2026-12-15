@@ -5,13 +5,15 @@ interface LogoProps {
   id: string;
   size?: number;
   onDark?: boolean;
+  /** One colour, taken from the surrounding text. */
+  mono?: boolean;
   className?: string;
 }
 
-export const Logo: React.FC<LogoProps> = ({ id, size = 32, onDark = false, className }) => {
+export const Logo: React.FC<LogoProps> = ({ id, size = 32, onDark = false, mono = false, className }) => {
   const icon = SKILL_ICONS[id];
   if (!icon) return null;
-  const color = logoColor(icon.hex, onDark);
+  const color = mono ? 'currentColor' : logoColor(icon.hex, onDark);
 
   if (icon.monogram) {
     return (

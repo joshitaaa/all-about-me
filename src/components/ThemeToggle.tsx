@@ -21,7 +21,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ theme, onToggle, disab
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={dark ? 'Back to daylight' : 'Enter the cave (dark mode)'}
       className={`group relative flex h-10 w-[84px] items-center rounded-full border p-1 transition-colors duration-500 disabled:cursor-wait ${
-        dark ? 'border-amber-500/40 bg-stone-950' : 'border-white/70 bg-sky-100/80 shadow-inner'
+        dark ? 'border-amber-500/40 bg-stone-950' : 'border-ink bg-transparent'
       }`}
     >
       <span
@@ -33,7 +33,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ theme, onToggle, disab
         animate={{ x: dark ? 44 : 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 26 }}
         className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full shadow-md ${
-          dark ? 'bg-amber-400 text-stone-900 shadow-[0_0_14px_rgba(245,158,11,.9)]' : 'bg-white text-amber-500'
+          dark ? 'bg-amber-400 text-stone-900 shadow-[0_0_14px_rgba(245,158,11,.9)]' : 'bg-ink text-paper'
         }`}
       >
         {dark ? <Moon size={16} /> : <Sun size={16} />}

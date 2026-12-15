@@ -4,8 +4,8 @@ import { PROFILE } from '../data';
 import { SectionHeading } from './SectionHeading';
 
 const field =
-  'w-full rounded-2xl border border-white/80 bg-white/50 px-6 py-4 text-slate-800 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-vibrant-purple';
-const label = 'ml-1 text-xs font-bold uppercase tracking-widest text-slate-500';
+  'w-full border-0 border-b border-ink bg-transparent py-3 text-sm placeholder-muted/70 outline-none transition-colors focus:border-cobalt focus:shadow-[0_2px_0_var(--color-cobalt)]';
+const label = 'text-sm text-muted';
 
 export const ContactSection: React.FC = () => {
   const [sent, setSent] = useState(false);
@@ -31,45 +31,46 @@ export const ContactSection: React.FC = () => {
   ];
 
   return (
-    <section id="contact" className="mx-auto max-w-4xl py-24">
+    <section id="contact" className="mx-auto max-w-6xl py-24">
       <SectionHeading title="Say Hello" sub="Open to internships, collaborations and good conversations." />
 
-      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-        {links.map(({ icon: Icon, label: text, href, download }) => (
-          <a
-            key={text}
-            href={href}
-            download={download ? 'Joshita_Krishna_Resume.pdf' : undefined}
-            target={download || href.startsWith('mailto') ? undefined : '_blank'}
-            rel="noreferrer"
-            className="glass-panel flex flex-col items-center gap-2 rounded-3xl border-white/60 py-5 text-sm font-bold text-slate-700 transition-all hover:-translate-y-1 hover:text-vibrant-purple hover:shadow-lg"
-          >
-            <Icon size={22} /> {text}
-          </a>
-        ))}
-      </div>
+      <div className="grid gap-12 border-t border-ink pt-10 md:grid-cols-[200px_1fr]">
+        <ul className="flex flex-wrap gap-x-6 gap-y-3 md:flex-col">
+          {links.map(({ icon: Icon, label: text, href, download }) => (
+            <li key={text}>
+              <a
+                href={href}
+                download={download ? 'Joshita_Krishna_Resume.pdf' : undefined}
+                target={download || href.startsWith('mailto') ? undefined : '_blank'}
+                rel="noreferrer"
+                className="inline-flex items-center gap-3 text-sm hover:text-cobalt"
+              >
+                <Icon size={16} /> <span className="underline underline-offset-4">{text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
 
-      <div className="glass-panel rounded-[40px] border-white/60 p-8 shadow-xl md:p-14">
-        <form className="space-y-5" onSubmit={onSubmit}>
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="space-y-2">
+        <form className="max-w-3xl space-y-6" onSubmit={onSubmit}>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
               <label htmlFor="c-name" className={label}>Name</label>
               <input id="c-name" name="name" required className={field} placeholder="Your name" type="text" />
             </div>
-            <div className="space-y-2">
+            <div>
               <label htmlFor="c-email" className={label}>Email</label>
               <input id="c-email" name="email" required className={field} placeholder="you@example.com" type="email" />
             </div>
           </div>
-          <div className="space-y-2">
+          <div>
             <label htmlFor="c-msg" className={label}>Message</label>
             <textarea id="c-msg" name="message" required className={field} placeholder="How can I help?" rows={4} />
           </div>
-          <button type="submit" className="liquid-btn w-full rounded-2xl py-4 text-lg font-bold tracking-wide shadow-xl">
-            Send Message
+          <button type="submit" className="bg-ink px-10 py-4 text-sm text-paper transition-colors hover:bg-cobalt">
+            Send message
           </button>
           {sent && (
-            <p role="status" className="text-center text-sm text-slate-500">
+            <p role="status" className="text-sm text-muted">
               Opening your email app. If nothing happens, write to {PROFILE.email}.
             </p>
           )}

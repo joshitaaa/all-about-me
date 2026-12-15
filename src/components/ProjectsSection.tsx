@@ -1,186 +1,199 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useMotionValue, useTransform } from 'motion/react';
-import { ArrowRight, Github, X } from 'lucide-react';
-import { PROFILE, Project, SKILLS } from '../data';
-import { Logo } from './Logo';
-import { ProjectArt } from './ProjectArt';
+import { motion, AnimatePresence, useInView, useMotionValue, useSpring } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
+import { PROJECT_GROUPS, Project, ProjectGroup, inGroup } from '../data';
+import { useMediaQuery } from '../hooks';
+import { ProjectDetail, skillName } from './ProjectDetail';
+import { ProjectPlate } from './ProjectPlate';
+import { SectionHeading } from './SectionHeading';
 
-const skillName = (id: string) => SKILLS.find((s) => s.id === id)?.name ?? id;
+type View = 'Wall' | 'Index';
 
-const ProjectCard: React.FC<{ project: Project; onExpand: () => void }> = ({ project, onExpand }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rotateX = useTransform(y, [-150, 150], [6, -6]);
-  const rotateY = useTransform(x, [-150, 150], [-6, 6]);
+/** The caption's label already names the unit, so "+ users" shortens to "+". */
+const impactLine = (p: Project) => (p.impactValue ? `${p.impactValue}${p.impactUnit.split(' ')[0]} ${p.impactLabel.toLowerCase()}` : p.impactLabel);
 
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const r = cardRef.current.getBoundingClientRect();
-    x.set(e.clientX - (r.left + r.width / 2));
-    y.set(e.clientY - (r.top + r.height / 2));
-  };
+interface ProjectEntryProps {
+  project: Project;
+  number: number;
+  expanded: boolean;
+  onToggle: () => void;
+  onStep: (direction: 1 | -1) => void;
+}
+
+/** Makes a closed entry behave as one button; once open it holds its own controls. */
+const openProps = (expanded: boolean, name: string, onToggle: () => void) =>
+  expanded
+    ? {}
+    : {
+        onClick: onToggle,
+        onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onToggle()),
+        tabIndex: 0,
+        role: 'button',
+        'aria-label': `Open ${name}`,
+      };
+
+/** Right-hand column hangs lower, like works on a gallery wall. */
+const ProjectWork: React.FC<ProjectEntryProps & { lowered: boolean; dimmed: boolean }> = ({ project, number, lowered, dimmed, expanded, onToggle, onStep }) => {
+  const plateRef = useRef<HTMLDivElement>(null);
+  const seen = useInView(plateRef, { once: true, amount: 0.4 });
 
   return (
-    <motion.article
-      ref={cardRef}
-      layoutId={`project-${project.id}`}
-      style={{ rotateX, rotateY, transformPerspective: 1000 }}
-      onMouseMove={onMove}
-      onMouseLeave={() => { x.set(0); y.set(0); }}
-      onClick={onExpand}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onExpand())}
-      tabIndex={0}
-      role="button"
-      aria-label={`Open ${project.name}`}
-      className="group relative flex w-full cursor-pointer flex-col rounded-[36px] bg-[#F0F4F8] p-5 shadow-[10px_10px_20px_#d1d9e6,-10px_-10px_20px_#ffffff] outline-none transition-shadow duration-300 hover:shadow-[15px_15px_30px_#d1d9e6,-15px_-15px_30px_#ffffff] focus-visible:ring-2 focus-visible:ring-vibrant-purple"
+    <article
+      id={project.id}
+      className={`w-full scroll-mt-24 transition-[opacity,background-color,padding] duration-500 ${
+        expanded ? 'border-2 border-ink bg-plate p-6 shadow-[8px_8px_0_0_var(--color-ink,#111)] md:p-10 lg:col-span-2' : `${lowered ? 'lg:mt-24' : ''} ${dimmed ? 'opacity-40 hover:opacity-100' : ''}`
+      }`}
     >
-      <div className="relative mb-5 h-64 w-full overflow-hidden rounded-[26px]">
-        <ProjectArt project={project} className="h-full w-full transition-transform duration-700 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-        <span className="absolute left-5 top-4 rounded-full border border-white/30 bg-white/20 px-3 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur-md">
-          {project.status}
-        </span>
-        <div className="absolute bottom-4 left-5 right-5">
-          <h3 className="text-xl font-bold text-white">{project.name}</h3>
-          <p className="font-mono text-[11px] font-medium text-white/80">{project.tag}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col rounded-[26px] bg-[#F0F4F8] p-6 shadow-[inset_5px_5px_10px_#d1d9e6,inset_-5px_-5px_10px_#ffffff]">
-        <p className="mb-6 text-[15px] leading-relaxed text-slate-600">{project.short}</p>
-
-        <div className="mt-auto flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="section-gradient-text text-3xl font-serif font-bold leading-none">
-              {project.impactValue}
-              <span className="ml-0.5 text-lg">{project.impactUnit}</span>
-            </div>
-            <div className="mt-1.5 text-[11px] font-bold uppercase tracking-widest text-slate-400">{project.impactLabel}</div>
+      <motion.div initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.6 }}>
+        <div {...openProps(expanded, project.name, onToggle)} className={`group relative outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-4 ${expanded ? 'lg:grid lg:grid-cols-5 lg:items-center lg:gap-12' : 'cursor-pointer'}`}>
+          <div ref={plateRef} className={`relative aspect-[3/2] w-full overflow-hidden border bg-plate transition-colors duration-500 ${expanded ? 'border-ink/20 lg:col-span-2' : 'border-transparent group-hover:border-cobalt'}`}>
+            <ProjectPlate project={project} className={`h-full w-full transition-transform duration-700 ${expanded ? '' : 'group-hover:scale-110'} ${seen ? 'plate-drawn' : 'opacity-0'}`} />
+            {!expanded && (
+              <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-between bg-ink px-5 py-3 text-sm text-paper transition-transform duration-300 group-hover:translate-y-0 group-focus-visible:translate-y-0">
+                View project <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex -space-x-2">
-              {project.stack.map((id) => (
-                <span
-                  key={id}
-                  title={skillName(id)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white bg-white shadow-sm"
-                >
-                  <Logo id={id} size={20} />
-                </span>
-              ))}
-            </div>
-            <span className="ml-2 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[#F0F4F8] shadow-[5px_5px_10px_#d1d9e6,-5px_-5px_10px_#ffffff] transition-all group-hover:shadow-[inset_5px_5px_10px_#d1d9e6,inset_-5px_-5px_10px_#ffffff]">
-              <ArrowRight className="h-5 w-5 -rotate-45 text-slate-600" />
+          <div className={expanded ? 'lg:col-span-3' : ''}>
+          <p className="mt-4 text-sm text-muted lg:mt-0">No. {number}</p>
+          <h3 className="mt-1 font-display text-2xl font-extrabold uppercase leading-tight tracking-tight transition-colors group-hover:text-cobalt">
+            <span className="bg-gradient-to-r from-cobalt to-cobalt bg-[length:0%_2px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 group-hover:bg-[length:100%_2px]">
+              {project.name}
             </span>
+          </h3>
+          <p className="mt-2 max-w-xl text-base leading-relaxed">{project.short}</p>
+          <p className="mt-3 text-sm text-muted">{project.stack.map(skillName).join(', ')}</p>
+          <p className="mt-1 font-accent font-semibold text-lg italic text-pop">{impactLine(project)}</p>
+          {!expanded && <p className="mt-3 text-sm underline underline-offset-4 lg:hidden">View project</p>}
           </div>
         </div>
-      </div>
-    </motion.article>
+
+        <AnimatePresence initial={false}>{expanded && <ProjectDetail project={project} onClose={onToggle} onStep={onStep} />}</AnimatePresence>
+      </motion.div>
+    </article>
   );
 };
 
-const ProjectModal: React.FC<{ project: Project; onClose: () => void }> = ({ project, onClose }) => {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+/** The same projects as a catalogue list, with each drawing following the pointer. */
+const ProjectIndex: React.FC<{ projects: Project[]; entry: (p: Project) => Omit<ProjectEntryProps, 'project'> }> = ({ projects, entry }) => {
+  const [hovered, setHovered] = useState<Project | null>(null);
+  const anyOpen = projects.some((p) => entry(p).expanded);
+  const canHover = useMediaQuery('(hover: hover) and (min-width: 1024px)');
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 220, damping: 26 });
+  const sy = useSpring(y, { stiffness: 220, damping: 26 });
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-900/25 p-4 backdrop-blur-md md:items-center md:p-10"
+    <ul
+      className="border-b border-ink"
+      onPointerMove={(e) => {
+        x.set(e.clientX + 28);
+        y.set(e.clientY - 90);
+      }}
+      onPointerLeave={() => setHovered(null)}
     >
-      <motion.div
-        layoutId={`project-${project.id}`}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={project.name}
-        className="glass-panel relative z-10 w-full max-w-5xl overflow-hidden rounded-[2.5rem] border-white/60 shadow-2xl"
-      >
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="glass-panel absolute right-5 top-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border-white/60 transition-all hover:bg-white/80"
-        >
-          <X size={22} className="text-slate-800" />
-        </button>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2">
-          <div className="relative p-8 md:p-14">
-            <span className="mb-6 inline-block rounded-full border border-vibrant-purple/20 bg-vibrant-purple/10 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-vibrant-purple">
-              {project.tag}
-            </span>
-            <h2 className="mb-6 text-4xl font-serif font-bold leading-tight text-slate-900 md:text-6xl">{project.name}</h2>
-            <p className="mb-10 text-lg font-medium leading-relaxed text-slate-600">{project.humanDesc}</p>
-
-            <div className="glass-panel mb-8 rounded-3xl border-white/60 p-6">
-              <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Core Impact</h4>
-              <div className="flex items-center gap-6">
-                <div className="section-gradient-text text-5xl font-serif">
-                  {project.impactValue}
-                  <span className="text-2xl">{project.impactUnit}</span>
-                </div>
-                <div className="text-sm font-bold uppercase leading-tight tracking-widest text-slate-600">{project.impactLabel}</div>
-              </div>
-            </div>
-
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Tech Stack</h4>
-            <div className="flex flex-wrap gap-3">
-              {project.stack.map((id) => (
-                <span key={id} className="glass-panel flex items-center gap-2 rounded-xl border-white/60 px-3 py-2 text-xs font-bold uppercase tracking-widest text-slate-700 shadow-sm">
-                  <Logo id={id} size={16} /> {skillName(id)}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-center border-l border-white/40 bg-white/30 p-8 backdrop-blur-md md:p-14">
-            <div className="mb-8 h-48 overflow-hidden rounded-3xl">
-              <ProjectArt project={project} className="h-full w-full" />
-            </div>
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-slate-500">Architectural Logic</h4>
-            <div className="sunk-card rounded-3xl p-6 font-mono text-sm leading-relaxed text-slate-700">{project.hackerDesc}</div>
-            <a
-              href={project.repo ?? PROFILE.github}
-              target="_blank"
-              rel="noreferrer"
-              className="liquid-btn mt-10 flex w-full items-center justify-center gap-3 rounded-2xl py-4 text-lg font-bold"
+      {projects.map((p) => {
+        const { number, expanded, onToggle, onStep } = entry(p);
+        return (
+          <li key={p.id} id={p.id} className={`scroll-mt-24 border-t border-ink transition-[opacity,background-color] duration-500 ${expanded ? 'bg-plate' : anyOpen ? 'opacity-40 hover:opacity-100' : ''}`}>
+            <div
+              {...openProps(expanded, p.name, onToggle)}
+              onPointerEnter={() => setHovered(p)}
+              onPointerLeave={() => setHovered(null)}
+              className={`group grid grid-cols-[3rem_1fr_auto] items-center gap-4 px-2 py-6 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-cobalt md:grid-cols-[4rem_1fr_16rem_auto] ${
+                expanded ? '' : 'cursor-pointer hover:bg-ink hover:text-paper'
+              }`}
             >
-              <Github size={20} /> {project.repo ? 'View Source Code' : 'See more on GitHub'}
-            </a>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
+              <span className="font-accent font-semibold text-2xl italic">{number}</span>
+              <span className="font-display text-xl font-extrabold uppercase leading-tight tracking-tight transition-transform duration-300 group-hover:translate-x-3 md:text-3xl">{p.name}</span>
+              <span className="hidden text-sm md:block">
+                {p.stack.map(skillName).join(', ')}
+                <br />
+                {impactLine(p)}
+              </span>
+              <ArrowRight size={20} className={`transition-transform duration-300 ${expanded ? 'rotate-90' : '-rotate-45 group-hover:rotate-0'}`} />
+            </div>
+            <AnimatePresence initial={false}>{expanded && <ProjectDetail project={p} onClose={onToggle} onStep={onStep} />}</AnimatePresence>
+          </li>
+        );
+      })}
+
+      {canHover && (
+        <AnimatePresence>
+          {hovered && !entry(hovered).expanded && (
+            <motion.li
+              aria-hidden="true"
+              style={{ x: sx, y: sy }}
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              className="pointer-events-none fixed left-0 top-0 z-40 aspect-[3/2] w-72 border border-cobalt bg-plate"
+            >
+              <ProjectPlate key={hovered.id} project={hovered} className="plate-drawn h-full w-full" />
+            </motion.li>
+          )}
+        </AnimatePresence>
+      )}
+    </ul>
   );
 };
 
 export const ProjectsSection: React.FC<{ projects: Project[] }> = ({ projects }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const expanded = projects.find((p) => p.id === expandedId);
+  const [group, setGroup] = useState<ProjectGroup>('All');
+  const [view, setView] = useState<View>('Wall');
+  const shown = projects.filter((p) => inGroup(p.categories, group));
+
+  // Opening or stepping moves things around, so bring the open project back to the top.
+  useEffect(() => {
+    if (!expandedId) return;
+    const t = setTimeout(() => document.getElementById(expandedId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400);
+    return () => clearTimeout(t);
+  }, [expandedId]);
+
+  const entry = (p: Project) => ({
+    number: projects.indexOf(p) + 1,
+    expanded: expandedId === p.id,
+    onToggle: () => setExpandedId((open) => (open === p.id ? null : p.id)),
+    onStep: (direction: 1 | -1) => setExpandedId(shown[(shown.indexOf(p) + direction + shown.length) % shown.length].id),
+  });
+
+  const tab = (on: boolean) => `cursor-pointer border-b-2 pb-1 text-sm transition-colors ${on ? 'border-cobalt text-cobalt' : 'border-transparent text-muted hover:text-ink'}`;
 
   return (
-    <section className="mx-auto max-w-7xl py-24" id="projects">
-      <div className="mb-14">
-        <h2 className="mb-4 text-4xl font-serif text-slate-900 md:text-5xl">Projects</h2>
-        <div className="h-1.5 w-24 rounded-full bg-gradient-to-r from-vibrant-blue via-vibrant-purple to-vibrant-pink" />
-        <p className="mt-6 max-w-2xl text-lg text-slate-500">Things I have built, from backends that take a stampede to models that learn to see. Open one for the details.</p>
+    <section className="mx-auto max-w-6xl py-24" id="projects">
+      <SectionHeading title="Works" sub="Things I have built, from backends that take a stampede to models that learn to see. Open one for the details." />
+
+      <div className="mb-10 flex flex-wrap justify-between gap-4 border-t border-ink pt-4">
+        <div className="flex flex-wrap gap-x-8 gap-y-3" role="tablist" aria-label="Filter projects">
+          {PROJECT_GROUPS.map((g) => (
+            <button key={g} role="tab" aria-selected={group === g} onClick={() => setGroup(g)} className={tab(group === g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-6" role="group" aria-label="Choose layout">
+          {(['Wall', 'Index'] as const).map((v) => (
+            <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={tab(view === v)}>
+              {v} view
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-        {projects.map((p) => (
-          <ProjectCard key={p.id} project={p} onExpand={() => setExpandedId(p.id)} />
-        ))}
-      </div>
-
-      <AnimatePresence>{expanded && <ProjectModal project={expanded} onClose={() => setExpandedId(null)} />}</AnimatePresence>
+      {!shown.length ? (
+        <p className="py-12 text-center text-muted">Nothing here yet.</p>
+      ) : view === 'Index' ? (
+        <ProjectIndex projects={shown} entry={entry} />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-x-16 gap-y-16 lg:grid-cols-2">
+          {shown.map((p, i) => (
+            <ProjectWork key={p.id} project={p} lowered={i % 2 === 1} dimmed={!!expandedId && expandedId !== p.id} {...entry(p)} />
+          ))}
+        </div>
+      )}
     </section>
   );
 };

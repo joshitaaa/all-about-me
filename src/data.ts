@@ -10,10 +10,37 @@ export const PROFILE = {
 export type ProjectFilter = 'All' | 'Backend' | 'Cloud' | 'AI / ML' | 'Dev Tools';
 export const PROJECT_FILTERS: ProjectFilter[] = ['All', 'Backend', 'Cloud', 'AI / ML', 'Dev Tools'];
 
+export type ProjectGroup = 'All' | 'Software Development & AI' | 'Data & ML' | 'Others';
+export const PROJECT_GROUPS: ProjectGroup[] = ['All', 'Software Development & AI', 'Data & ML', 'Others'];
+
+/** Day-side pill tabs, derived from the finer categories. A project with neither kind lands in Others. */
+export function inGroup(categories: ProjectFilter[], group: ProjectGroup): boolean {
+  if (group === 'All') return true;
+  const software = categories.some((c) => c === 'Backend' || c === 'Cloud' || c === 'Dev Tools');
+  const data = categories.includes('AI / ML');
+  if (group === 'Software Development & AI') return software;
+  if (group === 'Data & ML') return data;
+  return !software && !data;
+}
+
 export interface ArtNode {
   label: string;
   x: number;
   y: number;
+}
+
+/**
+ * One item in a project's gallery. Files live in /public and are referenced by absolute path.
+ * - image / video / pdf: a local file, e.g. '/media/demo.mp4'
+ * - embed: any iframe-able URL, e.g. a Google Slides, OneDrive or YouTube embed link
+ *   (a raw .ppt/.pptx can't render in a browser, so publish it as an embed or export it to PDF)
+ */
+export interface ProjectMedia {
+  type: 'image' | 'video' | 'pdf' | 'embed';
+  src: string;
+  title?: string;
+  /** Optional thumbnail for the gallery strip; videos and pdfs get an icon otherwise. */
+  poster?: string;
 }
 
 export interface Project {
@@ -37,18 +64,22 @@ export interface Project {
   diagram: string;
   /** Optional real screenshot; falls back to the generated architecture art. */
   image?: string;
+  media?: ProjectMedia[];
   repo?: string;
+  /** Button text for `repo` when it isn't source code, e.g. 'Visit website'. */
+  repoLabel?: string;
   art: { colors: [string, string]; nodes: ArtNode[]; edges: [number, number][] };
 }
 
 export const PROJECTS: Project[] = [
   {
     id: 'proj-ai-helper',
-    name: 'AI Code Helper',
+    name: 'PayPilot',
     tag: 'AI_DEV_TOOL_V1.0',
     status: 'ONLINE',
     stack: ['python', 'javascript'],
     categories: ['AI / ML', 'Dev Tools'],
+    image: '/projects/paypilot.png',
     short: 'A VSCode extension that uses RAG to write code in context and can scaffold a full-stack app from a prompt, payments included.',
     hackerDesc: 'RAG Engine -> Contextualized Query -> App Generator -> Payment Integration. Reduces go-to-market time.',
     humanDesc: 'An AI-powered VSCode extension using RAG for contextual code generation and no-code full stack app building.',
@@ -75,11 +106,12 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'proj-ticketing',
-    name: 'Ticketing Backend',
+    name: 'Concert Ticketing System',
     tag: 'QUEUE_MGR_V2.0',
     status: 'ONLINE',
     stack: ['java', 'springboot', 'redis'],
     categories: ['Backend'],
+    repo: 'https://bitbucket.org/yaohuisoh/workspace/projects/cs203_project',
     short: 'A concert ticketing backend built to survive the on-sale rush, with Redis holding the virtual queue so the database never sees the stampede.',
     hackerDesc: 'Load Balancer -> Spring Boot API -> Redis Queue -> DB. Handled millions of concurrent users.',
     humanDesc: 'A highly scalable concert ticketing backend leveraging Redis for efficient queue management.',
@@ -110,6 +142,7 @@ export const PROJECTS: Project[] = [
     status: 'ONLINE',
     stack: ['vue', 'aws', 'springboot'],
     categories: ['Cloud', 'Backend'],
+    image: '/projects/cloud-architecture.png',
     short: 'An AWS architecture for 1000+ concurrent users: load-balanced Spring Boot services behind a Vue frontend, tuned for availability and security.',
     hackerDesc: 'Vue.js Frontend -> AWS ALB -> Spring Boot Backend -> MySQL. Optimized for availability and performance.',
     humanDesc: 'Designed a robust AWS cloud architecture supporting 1000+ concurrent users securely.',
@@ -134,33 +167,121 @@ export const PROJECTS: Project[] = [
     },
   },
   {
-    id: 'proj-gen-ai',
-    name: 'Gen AI Vision Models',
-    tag: 'ML_VISION_V3',
-    status: 'STANDBY',
-    stack: ['python', 'pytorch', 'keras'],
-    categories: ['AI / ML'],
-    short: 'CNN, VAE and GAN models trained for image classification, facial reconstruction and image-to-image translation.',
-    hackerDesc: 'CNN / VAE / GAN architectures for image classification, facial reconstruction, and image translation.',
-    humanDesc: 'Trained complex generative AI models achieving high accuracy for image-to-image tasks.',
-    impact: 'High accuracy image translation and reconstruction.',
-    impactValue: 80,
+    id: 'proj-mss-website',
+    name: 'MSS Website Redesign',
+    tag: 'WEB_REDESIGN_V1',
+    status: 'ONLINE',
+    stack: [],
+    categories: [],
+    image: '/projects/mss-website.png',
+    repo: 'https://manthrasoft.com',
+    repoLabel: 'Visit website',
+    short: 'A redesign of the Manthrasoft (MSS) company website.',
+    hackerDesc: 'Legacy Site -> Redesign -> Live Website.',
+    humanDesc: 'Redesigned the Manthrasoft (MSS) company website.',
+    impact: 'A refreshed, live company website.',
+    impactValue: 100,
     impactUnit: '%',
-    impactLabel: 'Model Accuracy',
+    impactLabel: 'Redesigned',
     diagram: `graph LR
-  A[Raw Images] --> B(CNN / VAE / GAN)
-  B --> C{Feature Extraction}
-  C --> D[Reconstructed Image]
-  C --> E[Classification]`,
+  A[Old Site] --> B(Redesign)
+  B --> C[manthrasoft.com]`,
     art: {
-      colors: ['#10B981', '#3B82F6'],
+      colors: ['#14B8A6', '#6366F1'],
       nodes: [
-        { label: 'Images', x: 15, y: 85 },
-        { label: 'CNN/VAE/GAN', x: 125, y: 85 },
-        { label: 'Reconstruct', x: 270, y: 40 },
-        { label: 'Classify', x: 270, y: 130 },
+        { label: 'Old Site', x: 20, y: 85 },
+        { label: 'Redesign', x: 150, y: 85 },
+        { label: 'Live Site', x: 275, y: 85 },
+      ],
+      edges: [[0, 1], [1, 2]],
+    },
+  },
+  {
+    id: 'proj-movie-review',
+    name: 'Movie Review Anomaly Classification',
+    tag: 'NLP_ANOMALY_V1',
+    status: 'ONLINE',
+    stack: ['python', 'sklearn', 'pandas'],
+    categories: ['AI / ML'],
+    short: 'A text classifier that flags anomalous movie reviews, such as ones whose wording and rating do not agree.',
+    hackerDesc: 'Raw Reviews -> Text Features -> Classifier -> Anomaly Flag.',
+    humanDesc: 'Built a classification model that detects anomalous movie reviews.',
+    impact: 'Separates unusual reviews from normal ones automatically.',
+    impactValue: 0,
+    impactUnit: '',
+    impactLabel: 'Classifier Built',
+    diagram: `graph LR
+  A[Raw Reviews] --> B(Text Features)
+  B --> C{Classifier}
+  C --> D[Normal]
+  C --> E[Anomaly]`,
+    art: {
+      colors: ['#F43F5E', '#8B5CF6'],
+      nodes: [
+        { label: 'Reviews', x: 15, y: 85 },
+        { label: 'Features', x: 120, y: 85 },
+        { label: 'Classifier', x: 235, y: 85 },
+        { label: 'Anomaly', x: 270, y: 135 },
+      ],
+      edges: [[0, 1], [1, 2], [2, 3]],
+    },
+  },
+  {
+    id: 'proj-maritime-risk',
+    name: 'Maritime Risk Classification',
+    tag: 'RISK_CLASSIFIER_V1',
+    status: 'ONLINE',
+    stack: ['python', 'sklearn', 'pandas'],
+    categories: ['AI / ML'],
+    short: 'A model that classifies maritime vessels and voyages by risk level from shipping data.',
+    hackerDesc: 'Vessel Data -> Feature Engineering -> Classifier -> Risk Level.',
+    humanDesc: 'Built a classification model that assigns maritime risk levels.',
+    impact: 'Turns raw vessel data into a clear risk classification.',
+    impactValue: 0,
+    impactUnit: '',
+    impactLabel: 'Classifier Built',
+    diagram: `graph LR
+  A[Vessel Data] --> B(Feature Engineering)
+  B --> C{Classifier}
+  C --> D[Risk Level]`,
+    art: {
+      colors: ['#0EA5E9', '#14B8A6'],
+      nodes: [
+        { label: 'Vessel Data', x: 15, y: 85 },
+        { label: 'Features', x: 140, y: 85 },
+        { label: 'Classifier', x: 250, y: 40 },
+        { label: 'Risk Level', x: 260, y: 130 },
       ],
       edges: [[0, 1], [1, 2], [1, 3]],
+    },
+  },
+  {
+    id: 'proj-car-price',
+    name: 'Car Price Prediction',
+    tag: 'REGRESSION_V1',
+    status: 'ONLINE',
+    stack: ['python', 'sklearn', 'pandas'],
+    categories: ['AI / ML'],
+    short: 'A regression model that predicts used car prices from their specs, age and mileage.',
+    hackerDesc: 'Car Listings -> Feature Engineering -> Regression Model -> Predicted Price.',
+    humanDesc: 'Built a regression model that predicts car prices.',
+    impact: 'Estimates a car price from its attributes.',
+    impactValue: 0,
+    impactUnit: '',
+    impactLabel: 'Model Built',
+    diagram: `graph LR
+  A[Car Listings] --> B(Feature Engineering)
+  B --> C{Regression Model}
+  C --> D[Predicted Price]`,
+    art: {
+      colors: ['#F59E0B', '#10B981'],
+      nodes: [
+        { label: 'Listings', x: 15, y: 85 },
+        { label: 'Features', x: 125, y: 85 },
+        { label: 'Regression', x: 235, y: 85 },
+        { label: 'Price', x: 280, y: 135 },
+      ],
+      edges: [[0, 1], [1, 2], [2, 3]],
     },
   },
   {
@@ -200,23 +321,23 @@ export const SKILLS: Skill[] = [
   { id: 'javascript', name: 'JavaScript', category: 'Languages' },
   { id: 'c', name: 'C', category: 'Languages' },
   { id: 'sql', name: 'SQL', category: 'Languages' },
-  { id: 'bash', name: 'Bash', category: 'Languages' },
+  // { id: 'bash', name: 'Bash', category: 'Languages' },
 
   { id: 'springboot', name: 'Spring Boot', category: 'Web & Backend' },
   { id: 'react', name: 'React', category: 'Web & Backend' },
   { id: 'nextjs', name: 'Next.js', category: 'Web & Backend' },
   { id: 'vue', name: 'Vue.js', category: 'Web & Backend' },
-  { id: 'redis', name: 'Redis', category: 'Web & Backend' },
-  { id: 'rabbitmq', name: 'RabbitMQ', category: 'Web & Backend' },
+  // { id: 'redis', name: 'Redis', category: 'Web & Backend' },
+  // { id: 'rabbitmq', name: 'RabbitMQ', category: 'Web & Backend' },
 
   { id: 'aws', name: 'AWS', category: 'Cloud & Tools' },
   { id: 'docker', name: 'Docker', category: 'Cloud & Tools' },
   { id: 'kubernetes', name: 'Kubernetes', category: 'Cloud & Tools' },
   { id: 'terraform', name: 'Terraform', category: 'Cloud & Tools' },
-  { id: 'linux', name: 'Linux', category: 'Cloud & Tools' },
+  // { id: 'linux', name: 'Linux', category: 'Cloud & Tools' },
   { id: 'git', name: 'Git', category: 'Cloud & Tools' },
   { id: 'gitlab', name: 'GitLab CI/CD', category: 'Cloud & Tools' },
-  { id: 'jira', name: 'Jira', category: 'Cloud & Tools' },
+  // { id: 'jira', name: 'Jira', category: 'Cloud & Tools' },
   { id: 'selenium', name: 'Selenium', category: 'Cloud & Tools' },
 
   { id: 'pytorch', name: 'PyTorch', category: 'Data & AI' },
@@ -262,6 +383,7 @@ export const EXPERIENCE: Experience[] = [
     depth: '-40 m',
     points: [
       'Owned a functional module across about 75% of the project lifecycle, spanning requirements gathering, build support, testing and delivery, on a client-facing government account.',
+      'Aligned technical and non-technical stakeholders on how to integrate current systems with an external agency under new requirements.',
     ],
   },
   {

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import { usePrefersReducedMotion } from '../hooks';
 
 const FPS = 24;
@@ -47,7 +46,6 @@ export const AvatarStage: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loopFrames = useRef<ImageData[] | null>(null);
-  const [greeting, setGreeting] = useState(false);
   const [failed, setFailed] = useState(false);
 
   // Decode the loop frames up front, from a second copy of the clip, so looping needs no seeking.
@@ -101,7 +99,6 @@ export const AvatarStage: React.FC = () => {
 
     const tick = (now: number) => {
       if (!reduced && !loop.active && v.currentTime >= LOOP_START) {
-        setGreeting(true);
         if (loopFrames.current) {
           loop.active = true;
           loop.lastStep = now;
@@ -139,7 +136,6 @@ export const AvatarStage: React.FC = () => {
     const v = videoRef.current;
     if (v && reduced) {
       v.currentTime = (LOOP_FIRST + LOOP_LAST) / 2 / FPS;
-      setGreeting(true);
     }
   };
 
@@ -147,15 +143,6 @@ export const AvatarStage: React.FC = () => {
 
   return (
     <div className="relative mx-auto h-[420px] w-[236px] select-none sm:h-[560px] sm:w-[315px] lg:h-[640px] lg:w-[360px]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.6, y: 10 }}
-        animate={{ opacity: greeting ? 1 : 0, scale: greeting ? 1 : 0.6, y: greeting ? 0 : 10 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-        className="pointer-events-none absolute -left-4 top-4 z-10 rounded-2xl rounded-br-sm border border-vibrant-purple/20 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-lg sm:-left-10"
-      >
-        Welcome! <span aria-hidden="true">👋</span>
-      </motion.div>
-
       {/* The source clip is decoded off-screen; only the keyed canvas is visible. */}
       <video
         ref={videoRef}
